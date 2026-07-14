@@ -50,7 +50,9 @@ pub fn install_and_start(
         .lock()
         .map_err(|_| "Installation state lock was poisoned.".to_string())?;
 
-    let server_id = Uuid::new_v4().to_string();
+    let server_id = Uuid::parse_str(&request.id.trim())
+        .map_err(|_| "Invalid server installation ID.".to_string())?
+        .to_string();
 
     let settings = normalize_request(request)?;
 
@@ -183,53 +185,67 @@ pub fn install_and_start(
         return Err(error);
     }
 
-    emit_progress(app, &server_id, "starting", "Starting FXServer...", 97);
-
+    emit_progress(
+        app,
+        &server_id,
+        "starting",
+        "Starting FXServer...",
+        97,
+    );
+    
     match server_process::start_server(
         app,
         &server_id,
-        &settings.root_directory,
-        &binaries_directory,
-        &data_directory,
-        tx_admin_port,
     ) {
-        Ok(process_id) => {
-            server.status = "running".to_string();
-            server.process_id = Some(process_id);
-
-            server_repository::update_runtime_status(
-                app,
-                &server_id,
-                "running",
-                Some(process_id),
-                None,
-            )?;
-
+        Ok(runtime_state) => {
+            server.status = runtime_state.status.clone();
+            server.process_id = runtime_state.process_id;
+            server.last_error = None;
+    
+            let message = runtime_state
+                .message
+                .as_deref()
+                .unwrap_or("Server installed and started.");
+    
             emit_progress(
                 app,
                 &server_id,
                 "completed",
-                "Server installed and started.",
+                message,
                 100,
             );
         }
-
+    
         Err(error) => {
             server.status = "error".to_string();
+            server.process_id = None;
             server.last_error = Some(error.clone());
-
-            server_repository::update_runtime_status(app, &server_id, "error", None, Some(&error))?;
-
+    
+            /*
+             * start_server aggiorna già normalmente il database,
+             * ma questo aggiornamento difensivo copre eventuali errori
+             * avvenuti prima dell'aggiornamento interno.
+             */
+            let _ = server_repository::update_runtime_status(
+                app,
+                &server_id,
+                "error",
+                None,
+                Some(&error),
+            );
+    
             emit_progress(
                 app,
                 &server_id,
                 "start_failed",
-                &format!("Server installed, but FXServer could not start: {error}"),
+                &format!(
+                    "Server installed, but FXServer could not start: {error}"
+                ),
                 100,
             );
         }
     }
-
+    
     Ok(server)
 }
 
@@ -386,6 +402,7 @@ fn commit_installation(
 
 fn normalize_request(request: CreateServerRequest) -> Result<InstallationSettings, String> {
     let CreateServerRequest {
+        id: _,
         name,
         license_key,
         directory,

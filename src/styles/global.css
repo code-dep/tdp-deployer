@@ -39,6 +39,30 @@
     --sidebar-accent-foreground: oklch(0.216 0.006 56.043);
     --sidebar-border: oklch(0.923 0.003 48.717);
     --sidebar-ring: oklch(0.709 0.01 56.259);
+
+    --cfg-bg: var(--card);
+    --cfg-gutter: var(--muted);
+    --cfg-gutter-text: var(--muted-foreground);
+    --cfg-text: var(--foreground);
+    --cfg-comment: var(--muted-foreground);
+    --cfg-command: oklch(0.45 0.12 250);
+    --cfg-string: oklch(0.52 0.14 55);
+    --cfg-number: oklch(0.48 0.12 145);
+    --cfg-keyword: oklch(0.48 0.16 290);
+    --cfg-argument: var(--foreground);
+    --cfg-caret: var(--foreground);
+    --cfg-border: var(--border);
+
+    --console-bg: var(--card);
+    --console-gutter: var(--muted);
+    --console-text: var(--foreground);
+    --console-muted: var(--muted-foreground);
+    --console-info: oklch(0.45 0.12 250);
+    --console-success: oklch(0.48 0.12 145);
+    --console-warning: oklch(0.58 0.14 75);
+    --console-error: var(--destructive);
+    --console-command: oklch(0.48 0.16 290);
+    --console-border: var(--border);
 }
 
 .dark {
@@ -73,6 +97,30 @@
     --sidebar-accent-foreground: oklch(0.985 0.001 106.423);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.553 0.013 58.071);
+
+    --cfg-bg: var(--card);
+    --cfg-gutter: var(--muted);
+    --cfg-gutter-text: var(--muted-foreground);
+    --cfg-text: var(--foreground);
+    --cfg-comment: var(--muted-foreground);
+    --cfg-command: oklch(0.78 0.12 230);
+    --cfg-string: oklch(0.82 0.14 80);
+    --cfg-number: oklch(0.8 0.12 145);
+    --cfg-keyword: oklch(0.78 0.12 290);
+    --cfg-argument: var(--foreground);
+    --cfg-caret: var(--foreground);
+    --cfg-border: var(--border);
+
+    --console-bg: var(--card);
+    --console-gutter: var(--muted);
+    --console-text: var(--foreground);
+    --console-muted: var(--muted-foreground);
+    --console-info: oklch(0.78 0.12 230);
+    --console-success: oklch(0.8 0.12 145);
+    --console-warning: oklch(0.82 0.14 80);
+    --console-error: var(--destructive);
+    --console-command: oklch(0.78 0.12 290);
+    --console-border: var(--border);
 }
 
 @theme inline {

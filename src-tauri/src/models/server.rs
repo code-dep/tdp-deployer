@@ -2,7 +2,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct UpdateServerNameRequest {
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CreateServerRequest {
+    pub id: String,
     pub name: String,
     pub license_key: String,
     pub directory: String,
@@ -14,8 +21,6 @@ pub struct CreateServerRequest {
     pub max_clients: Option<u16>,
     pub steam_web_api_key: Option<String>,
 
-    // Per ora il frontend può non inviarli.
-    // Verranno determinati automaticamente.
     pub game_port: Option<u16>,
     pub tx_admin_port: Option<u16>,
 }
@@ -65,4 +70,13 @@ pub struct ServerInstallProgress {
     pub stage: String,
     pub message: String,
     pub progress: u8,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ServerRuntimeState {
+    pub server_id: String,
+    pub status: String,
+    pub process_id: Option<u32>,
+    pub message: Option<String>,
 }

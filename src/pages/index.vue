@@ -1,55 +1,56 @@
 <script setup lang="ts">
-import { ArrowUpRight, FolderCode } from '@lucide/vue'
+import { ServerIcon } from '@lucide/vue'
 
-import { Button } from '@/components/ui/button'
-import {
-  Empty,
-  EmptyContent,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '@/components/ui/empty'
-import CreateServerDialog from '@/components/CreateServerDialog.vue';
+import { useServerStore } from '@/stores/server.store'
+
+const {
+  servers,
+  hasActiveInstallation,
+} = useServerStore()
 </script>
 
 <template>
-  <div class="flex h-full w-full items-center justify-center p-6">
-    <Empty class="w-full max-w-md">
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <FolderCode />
-        </EmptyMedia>
+  <div class="space-y-6 p-6">
+    <div>
+      <h1 class="text-2xl font-semibold tracking-tight">
+        Dashboard
+      </h1>
 
-        <EmptyTitle>No Servers Yet</EmptyTitle>
+      <p class="mt-1 text-sm text-muted-foreground">
+        Manage your FiveM servers from one place.
+      </p>
+    </div>
 
-        <EmptyDescription>
-          You haven't created any servers yet. Get started by creating your
-          first server.
-        </EmptyDescription>
-      </EmptyHeader>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div class="rounded-xl border bg-card p-5">
+        <div class="flex items-center gap-3">
+          <div
+            class="flex size-10 items-center justify-center rounded-lg bg-muted"
+          >
+            <ServerIcon class="size-5" />
+          </div>
 
-      <EmptyContent>
-        <div class="flex gap-2">
-          <CreateServerDialog />
+          <div>
+            <p class="text-sm text-muted-foreground">
+              Configured servers
+            </p>
 
-          <Button variant="outline">
-            Import Server
-          </Button>
+            <p class="text-2xl font-semibold">
+              {{ servers.length }}
+            </p>
+          </div>
         </div>
-      </EmptyContent>
+      </div>
 
-      <Button
-        variant="link"
-        as-child
-        class="text-muted-foreground"
-        size="sm"
-      >
-        <a href="#">
-          Learn More
-          <ArrowUpRight />
-        </a>
-      </Button>
-    </Empty>
+      <div class="rounded-xl border bg-card p-5">
+        <p class="text-sm text-muted-foreground">
+          Installation
+        </p>
+
+        <p class="mt-2 text-lg font-semibold">
+          {{ hasActiveInstallation ? 'In progress' : 'Idle' }}
+        </p>
+      </div>
+    </div>
   </div>
 </template>

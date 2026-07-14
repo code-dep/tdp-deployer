@@ -20,69 +20,31 @@ import {
     FormMessage,
 } from './ui/form'
 import { ScrollArea } from './ui/scroll-area'
-import { toast } from 'vue-sonner'
 
 import { useForm } from 'vee-validate'
 import * as z from 'zod'
 import { toTypedSchema } from '@vee-validate/zod'
 import { open } from '@tauri-apps/plugin-dialog'
 
-import { invoke } from '@tauri-apps/api/core'
-import { listen } from '@tauri-apps/api/event'
-import { onUnmounted, ref } from 'vue'
+import { ref } from 'vue'
 
-interface ManagedServer {
-    id: string
-    name: string
+import { useRouter } from 'vue-router'
+import {
+  initializeInstallationEvents,
+  ManagedServer,
+  prepareServerInstallation,
+  startServerInstallation,
+} from '@/stores/server-installation'
+import { useServerStore } from '@/stores/server.store'
+import { Plus } from '@lucide/vue'
 
-    rootDirectory: string
-    binariesDirectory: string
-    dataDirectory: string
-
-    projectName: string
-    description: string
-    tags: string
-    locale: string
-    maxClients: number
-
-    gamePort: number
-    txAdminPort: number
-
-    artifactUrl: string
-
-    status: string
-    processId: number | null
-    lastError: string | null
-
-    createdAt: number
-}
-
-interface ServerInstallProgress {
-    serverId: string
-    stage: string
-    message: string
-    progress: number
-}
+const router = useRouter()
 
 const emit = defineEmits<{
     created: [server: ManagedServer]
 }>()
 
-const dialogOpen = ref(false)
 const isCreating = ref(false)
-const installationProgress = ref<ServerInstallProgress | null>(null)
-
-const unlistenPromise = listen<ServerInstallProgress>(
-    'server-install-progress',
-    event => {
-        installationProgress.value = event.payload
-    },
-)
-
-onUnmounted(() => {
-    void unlistenPromise.then(unlisten => unlisten())
-})
-
 
 const formSchema = toTypedSchema(z.object({
     name: z
@@ -123,79 +85,83 @@ async function selectDirectory(): Promise<void> {
 }
 
 const onSubmit = form.handleSubmit(
-    async values => {
-        isCreating.value = true
-        installationProgress.value = null
+  async values => {
+    const serverId = crypto.randomUUID()
 
-        const creationPromise = invoke<ManagedServer>(
-            'create_server',
-            {
-                request: values,
-            },
-        )
+    try {
+      isCreating.value = true
 
-        toast.promise(creationPromise, {
-            loading: 'Creating FiveM server...',
+      await initializeInstallationEvents()
 
-            success: server => {
-                return `${server.name} has been created`
-            },
+      prepareServerInstallation(
+        serverId,
+        values.name,
+      )
 
-            error: error => {
-                return getErrorMessage(error)
-            },
-        })
+      dialogOpen.value = false
 
-        try {
-            const server = await creationPromise
+      await router.push(
+        `/servers/${serverId}`,
+      )
 
-            emit('created', server)
+      const server = await startServerInstallation(
+        serverId,
+        values,
+      )
 
-            dialogOpen.value = false
-            form.resetForm()
-        } catch (error) {
-            console.error(
-                'Server creation failed:',
-                getErrorMessage(error),
-            )
-        } finally {
-            isCreating.value = false
-        }
-    },
+      upsertServer(server)
+      emit('created', server)
 
-    invalidSubmission => {
-        const firstError = Object.values(
-            invalidSubmission.errors,
-        )[0]
+      form.resetForm()
+    } catch (error) {
+      console.error(
+        'Server installation failed:',
+        error,
+      )
+    } finally {
+      isCreating.value = false
+    }
+  },
 
-        toast.error('Check the form fields', {
-            description:
-                firstError ??
-                'Some required fields are missing or invalid.',
-        })
-    },
+  invalidSubmission => {
+    console.error(
+      'Invalid form submission:',
+      invalidSubmission,
+    )
+  },
 )
 
-function getErrorMessage(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message
-    }
+const {
+  upsertServer,
+} = useServerStore()
 
-    if (typeof error === 'string') {
-        return error
-    }
+const props = withDefaults(
+  defineProps<{
+    showTrigger?: boolean
+  }>(),
+  {
+    showTrigger: true,
+  },
+)
 
-    return 'An unexpected error occurred.'
-}
+const dialogOpen = defineModel<boolean>('open', {
+  default: false,
+})
 </script>
 
 <template>
     <Dialog v-model:open="dialogOpen">
-        <DialogTrigger as-child>
-            <Button type="button">
-                Create Server
-            </Button>
-        </DialogTrigger>
+      <DialogTrigger
+        v-if="props.showTrigger"
+        as-child
+      >
+        <slot name="trigger">
+          <Button type="button">
+            <Plus />
+            Create Server
+          </Button>
+        </slot>
+      </DialogTrigger>
 
         <DialogContent class="sm:max-w-106.25">
             <form class="grid gap-4" @submit.prevent="onSubmit">

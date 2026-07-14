@@ -260,3 +260,152 @@ pub fn used_ports(app: &AppHandle) -> Result<(HashSet<u16>, HashSet<u16>), Strin
 
     Ok((game_ports, tx_admin_ports))
 }
+
+pub fn get_server_by_id(
+    app: &AppHandle,
+    server_id: &str,
+) -> Result<Option<ManagedServer>, String> {
+    let connection = open_connection(app)?;
+
+    let result = connection.query_row(
+        r#"
+        SELECT
+            id,
+            name,
+            root_directory,
+            binaries_directory,
+            data_directory,
+            project_name,
+            description,
+            tags,
+            locale,
+            max_clients,
+            game_port,
+            tx_admin_port,
+            artifact_url,
+            status,
+            process_id,
+            last_error,
+            created_at
+        FROM servers
+        WHERE id = ?1
+        "#,
+        params![server_id],
+        |row| {
+            let max_clients: i64 = row.get(9)?;
+            let game_port: i64 = row.get(10)?;
+            let tx_admin_port: i64 = row.get(11)?;
+            let process_id: Option<i64> = row.get(14)?;
+
+            Ok(ManagedServer {
+                id: row.get(0)?,
+                name: row.get(1)?,
+
+                root_directory: row.get(2)?,
+                binaries_directory: row.get(3)?,
+                data_directory: row.get(4)?,
+
+                project_name: row.get(5)?,
+                description: row.get(6)?,
+                tags: row.get(7)?,
+                locale: row.get(8)?,
+
+                max_clients: max_clients as u16,
+                game_port: game_port as u16,
+                tx_admin_port: tx_admin_port as u16,
+
+                artifact_url: row.get(12)?,
+                status: row.get(13)?,
+
+                process_id: process_id
+                    .and_then(|value| u32::try_from(value).ok()),
+
+                last_error: row.get(15)?,
+                created_at: row.get(16)?,
+            })
+        },
+    );
+
+    match result {
+        Ok(server) => Ok(Some(server)),
+
+        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
+
+        Err(error) => Err(format!(
+            "Unable to retrieve server {server_id}: {error}"
+        )),
+    }
+}
+
+pub fn update_server_name(
+    app: &AppHandle,
+    server_id: &str,
+    name: &str,
+) -> Result<ManagedServer, String> {
+    let name = validate_server_name(name)?;
+
+    let connection = open_connection(app)?;
+
+    let updated_rows = connection
+        .execute(
+            r#"
+            UPDATE servers
+            SET name = ?2
+            WHERE id = ?1
+            "#,
+            params![server_id, &name],
+        )
+        .map_err(|error| format!("Unable to update server name: {error}"))?;
+
+    if updated_rows == 0 {
+        return Err(format!("Server {server_id} was not found."));
+    }
+
+    get_server_by_id(app, server_id)?.ok_or_else(|| {
+        format!("Server {server_id} was not found after update.")
+    })
+}
+
+pub fn delete_server(
+    app: &AppHandle,
+    server_id: &str,
+) -> Result<(), String> {
+    let connection = open_connection(app)?;
+
+    let deleted_rows = connection
+        .execute(
+            r#"
+            DELETE FROM servers
+            WHERE id = ?1
+            "#,
+            params![server_id],
+        )
+        .map_err(|error| format!("Unable to delete server: {error}"))?;
+
+    if deleted_rows == 0 {
+        return Err(format!("Server {server_id} was not found."));
+    }
+
+    Ok(())
+}
+
+fn validate_server_name(name: &str) -> Result<String, String> {
+    let name = name.trim();
+
+    if name.len() < 2 {
+        return Err("Server name must contain at least 2 characters.".to_string());
+    }
+
+    if name.len() > 50 {
+        return Err("Server name must contain at most 50 characters.".to_string());
+    }
+
+    if name
+        .chars()
+        .any(|character| matches!(character, '\r' | '\n' | '"' | '\0'))
+    {
+        return Err("Server name contains unsupported characters.".to_string());
+    }
+
+    Ok(name.to_string())
+}

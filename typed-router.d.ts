@@ -38,6 +38,27 @@ declare module 'vue-router/auto-routes' {
       Record<never, never>,
       | never
     >,
+    '/servers/[id]/': RouteRecordInfo<
+      '/servers/[id]/',
+      '/servers/:id',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/servers/[id]/config': RouteRecordInfo<
+      '/servers/[id]/config',
+      '/servers/:id/config',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
+    '/servers/[id]/console': RouteRecordInfo<
+      '/servers/[id]/console',
+      '/servers/:id/console',
+      { id: ParamValue<true> },
+      { id: ParamValue<false> },
+      | never
+    >,
   }
 
   /**
@@ -54,6 +75,30 @@ declare module 'vue-router/auto-routes' {
     'src/pages/index.vue': {
       routes:
         | '/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/servers/[id]/index.vue': {
+      routes:
+        | '/servers/[id]/'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/servers/[id]/config.vue': {
+      routes:
+        | '/servers/[id]/config'
+      views:
+        | never
+      pathParamNames:
+        | never
+    }
+    'src/pages/servers/[id]/console.vue': {
+      routes:
+        | '/servers/[id]/console'
       views:
         | never
       pathParamNames:
